@@ -38,7 +38,7 @@ These come up in code review every time, so they're worth stating once:
 4. **`uv` only.** `uvx chap-checker ...` for one-shots, `uv tool install / upgrade chap-checker` for persistent installs. Don't write `pip install` in code, docs, or chat output.
 5. **Clippy clean.** `make check` runs clippy with warnings as errors; CI is the gate.
 6. **Never panic on a server's answer, never echo a secret.** A check turns anything unexpected into a `FAIL` or `ERROR` with a message an operator can act on; config errors and check results never carry a credential.
-7. **The TUI uses sokkel-tui's parts.** sokkel-tui is pinned by commit in `crates/chap-checker/Cargo.toml`; move the pin on purpose. A missing part or behaviour is reported to sokkel-tui, not worked around here.
+7. **The TUI uses sokkel-tui's parts.** sokkel-tui is pinned by tag in `crates/chap-checker/Cargo.toml`; move the pin on purpose. A missing part or behaviour is reported to sokkel-tui, not worked around here.
 
 ## Where things live
 
