@@ -17,10 +17,10 @@ use chap_checker::runner::{TargetEntry, VerifyReport, run_targets};
 use chap_checker::serve::ServeOptions;
 use chap_checker::state_store::{DEFAULT_STATE_FILENAME, Transition, TransitionKind};
 use chap_checker::{VERSION, jsonfmt};
-use chrono::Utc;
 use clap::parser::ValueSource;
 use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use comfy_table::{Cell, Color};
+use jiff::Timestamp;
 use serde::Serialize;
 use url::Url;
 
@@ -531,9 +531,9 @@ fn verify(global: &Global, args: VerifyArgs, matches: &ArgMatches) -> Outcome {
         _ => None,
     };
     let rt = runtime();
-    let started_at = Utc::now();
+    let started_at = Timestamp::now();
     let reports = rt.block_on(run_targets(&targets, concurrency));
-    let finished_at = Utc::now();
+    let finished_at = Timestamp::now();
 
     if let Some((alerters, state)) = &alerting {
         rt.block_on(dispatch(&reports, &targets, alerters, state));
@@ -1026,7 +1026,7 @@ fn alerts_test(
         }
     }
 
-    let now = Utc::now();
+    let now = Timestamp::now();
     let synthetic =
         |kind: TransitionKind, previous: Status, current: Status, label: &str| Transition {
             kind,

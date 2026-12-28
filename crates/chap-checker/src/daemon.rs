@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::alerts::{build_alerters, dispatch};
@@ -115,7 +115,7 @@ pub struct Tile {
     pub latency_ms: Option<i64>,
     pub uptime_pct: Option<f64>,
     #[serde(serialize_with = "opt_utc", deserialize_with = "opt_utc_in", default)]
-    pub last_refresh: Option<DateTime<Utc>>,
+    pub last_refresh: Option<Timestamp>,
     pub checks: Vec<CheckRow>,
     pub history: Vec<HistoryPoint>,
 }
@@ -127,7 +127,7 @@ pub struct DashboardState {
     pub alerts_enabled: bool,
     pub interval_s: f64,
     #[serde(serialize_with = "opt_utc", deserialize_with = "opt_utc_in", default)]
-    pub last_refresh: Option<DateTime<Utc>>,
+    pub last_refresh: Option<Timestamp>,
     pub tiles: Vec<Tile>,
     pub ui_title: String,
     pub ui_theme: String,
@@ -135,18 +135,14 @@ pub struct DashboardState {
 
 fn opt_utc_in<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
-) -> Result<Option<DateTime<Utc>>, D::Error> {
+) -> Result<Option<Timestamp>, D::Error> {
     let text: Option<String> = Option::deserialize(deserializer)?;
-    text.map(|t| {
-        DateTime::parse_from_rfc3339(&t)
-            .map(|d| d.with_timezone(&Utc))
-            .map_err(serde::de::Error::custom)
-    })
-    .transpose()
+    text.map(|t| t.parse().map_err(serde::de::Error::custom))
+        .transpose()
 }
 
 fn opt_utc<S: serde::Serializer>(
-    value: &Option<DateTime<Utc>>,
+    value: &Option<Timestamp>,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     match value {
@@ -161,7 +157,7 @@ struct Tracker {
     identity: Option<Identity>,
     ping_ok: u64,
     ping_total: u64,
-    last_refresh: Option<DateTime<Utc>>,
+    last_refresh: Option<Timestamp>,
     last_report: Option<RunReport>,
     history: VecDeque<(Status, Option<i64>)>,
 }
@@ -182,7 +178,7 @@ struct Inner {
     /// Bumped by every reload, so a cycle can tell the config moved under it.
     generation: u64,
     trackers: HashMap<String, Tracker>,
-    last_refresh: Option<DateTime<Utc>>,
+    last_refresh: Option<Timestamp>,
     auth_token: Option<String>,
 }
 
@@ -272,7 +268,7 @@ impl Daemon {
         self.lock().targets.len()
     }
 
-    pub fn last_refresh(&self) -> Option<DateTime<Utc>> {
+    pub fn last_refresh(&self) -> Option<Timestamp> {
         self.lock().last_refresh
     }
 
@@ -325,9 +321,9 @@ impl Daemon {
                 inner.generation,
             )
         };
-        let started = Utc::now();
+        let started = Timestamp::now();
         let reports = run_targets(&targets, cfg.concurrency).await;
-        let now = Utc::now();
+        let now = Timestamp::now();
         {
             let mut inner = self.lock();
             if inner.generation != generation {
@@ -342,7 +338,7 @@ impl Daemon {
             tracing::info!(
                 "refresh: {ok}/{} targets ok in {:.0}ms",
                 reports.len(),
-                (now - started).num_microseconds().unwrap_or(0) as f64 / 1000.0
+                (now - started).as_millis_f64()
             );
             for report in &reports {
                 let tracker = match targets.iter().find(|e| e.name == report.target_name) {
@@ -430,7 +426,7 @@ impl Daemon {
 }
 
 /// Fold one report into a tile's counters.
-fn record(tracker: &mut Tracker, report: &RunReport, now: DateTime<Utc>) {
+fn record(tracker: &mut Tracker, report: &RunReport, now: Timestamp) {
     tracker.last_report = Some(report.clone());
     tracker.last_refresh = Some(now);
     let ping = ping_check(&report.target_kind)
@@ -591,7 +587,7 @@ mod tests {
             let mut inner = d.lock();
             let t = inner.trackers.get_mut("prod").unwrap();
             for _ in 0..3 {
-                record(t, &report, Utc::now());
+                record(t, &report, Timestamp::now());
             }
         }
         let tile = &d.snapshot().tiles[0];
@@ -631,7 +627,7 @@ mod tests {
         {
             let mut inner = d.lock();
             let e = entry();
-            record(inner.tracker_for(&e), &report, Utc::now());
+            record(inner.tracker_for(&e), &report, Timestamp::now());
             let mut moved = entry();
             moved.target.base_url = url::Url::parse("https://elsewhere.example").unwrap();
             assert_eq!(inner.tracker_for(&moved).ping_total, 0);

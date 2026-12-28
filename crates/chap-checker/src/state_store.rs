@@ -12,7 +12,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::checks::Status;
@@ -22,31 +22,29 @@ pub const DEFAULT_STATE_FILENAME: &str = "chap-checker.state.json";
 
 /// Timestamps as pydantic printed them: `Z` suffix, microseconds only when non-zero.
 pub mod utc {
-    use chrono::{DateTime, SecondsFormat, Timelike, Utc};
+    use jiff::Timestamp;
     use serde::{Deserialize, Deserializer, Serializer};
 
-    pub fn format(value: &DateTime<Utc>) -> String {
-        if value.nanosecond() / 1000 == 0 {
-            value.to_rfc3339_opts(SecondsFormat::Secs, true)
+    /// The decimals to print: six, or none when the microseconds are zero.
+    pub fn decimals(value: &Timestamp) -> usize {
+        if value.subsec_nanosecond() / 1000 == 0 {
+            0
         } else {
-            value.to_rfc3339_opts(SecondsFormat::Micros, true)
+            6
         }
     }
 
-    pub fn serialize<S: Serializer>(
-        value: &DateTime<Utc>,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
+    pub fn format(value: &Timestamp) -> String {
+        format!("{value:.*}", decimals(value))
+    }
+
+    pub fn serialize<S: Serializer>(value: &Timestamp, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&format(value))
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<DateTime<Utc>, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Timestamp, D::Error> {
         let text = String::deserialize(deserializer)?;
-        DateTime::parse_from_rfc3339(&text)
-            .map(|d| d.with_timezone(&Utc))
-            .map_err(serde::de::Error::custom)
+        text.parse().map_err(serde::de::Error::custom)
     }
 }
 
@@ -64,7 +62,7 @@ pub struct Transition {
     pub message: String,
     pub duration_ms: f64,
     #[serde(with = "utc")]
-    pub occurred_at: DateTime<Utc>,
+    pub occurred_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,7 +77,7 @@ pub enum TransitionKind {
 pub struct CheckState {
     pub status: Status,
     #[serde(with = "utc")]
-    pub since: DateTime<Utc>,
+    pub since: Timestamp,
 }
 
 /// The state file.
@@ -318,7 +316,7 @@ pub fn compute_receiver_transitions(
     previous: &StateFile,
     reports: &[RunReport],
     receivers: &BTreeMap<String, ReceiverSpec>,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> (BTreeMap<String, Vec<Transition>>, StateFile) {
     let mut transitions: BTreeMap<String, Vec<Transition>> = receivers
         .keys()
@@ -426,10 +424,29 @@ mod tests {
     use super::*;
     use crate::checks::CheckResult;
 
-    fn now(minute: u32) -> DateTime<Utc> {
-        DateTime::parse_from_rfc3339(&format!("2026-11-17T10:{minute:02}:00Z"))
-            .unwrap()
-            .with_timezone(&Utc)
+    fn now(minute: u32) -> Timestamp {
+        format!("2026-11-17T10:{minute:02}:00Z").parse().unwrap()
+    }
+
+    #[test]
+    fn timestamps_keep_their_written_form() {
+        let written = |text: &str| utc::format(&text.parse().unwrap());
+        assert_eq!(written("2026-11-17T10:00:00Z"), "2026-11-17T10:00:00Z");
+        assert_eq!(
+            written("2026-11-17T10:00:00.120000Z"),
+            "2026-11-17T10:00:00.120000Z"
+        );
+        // Cut to microseconds, not rounded.
+        assert_eq!(
+            written("2026-11-17T10:00:00.123456789Z"),
+            "2026-11-17T10:00:00.123456Z"
+        );
+        assert_eq!(
+            written("2026-11-17T10:00:00.000000789Z"),
+            "2026-11-17T10:00:00Z"
+        );
+        // An offset reads as the same instant in UTC.
+        assert_eq!(written("2026-11-17T12:00:00+02:00"), "2026-11-17T10:00:00Z");
     }
 
     fn report(target: &str, statuses: &[(&str, Status)]) -> RunReport {

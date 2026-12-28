@@ -16,7 +16,8 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use chrono::{DateTime, Local, Utc};
+use jiff::tz::TimeZone;
+use jiff::{SignedDuration, Timestamp};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::widgets::Widget;
@@ -69,8 +70,8 @@ struct Shared {
     conn: Conn,
     busy: bool,
     /// A passing word (a reload's outcome), until the given time.
-    notice: Option<(BannerTone, String, DateTime<Utc>)>,
-    last_contact: Option<DateTime<Utc>>,
+    notice: Option<(BannerTone, String, Timestamp)>,
+    last_contact: Option<Timestamp>,
 }
 
 type SharedRef = Arc<Mutex<Shared>>;
@@ -80,7 +81,7 @@ fn lock(shared: &SharedRef) -> std::sync::MutexGuard<'_, Shared> {
 }
 
 fn notice(shared: &SharedRef, tone: BannerTone, words: String) {
-    lock(shared).notice = Some((tone, words, Utc::now() + chrono::Duration::seconds(8)));
+    lock(shared).notice = Some((tone, words, Timestamp::now() + SignedDuration::from_secs(8)));
 }
 
 /// Local mode: run the daemon's loop, mirror its snapshot, and answer the app's asks.
@@ -283,7 +284,7 @@ async fn poll(
         Ok(state) => {
             s.state = Some(state);
             s.conn = Conn::Live;
-            s.last_contact = Some(Utc::now());
+            s.last_contact = Some(Timestamp::now());
         }
         Err(why) => s.conn = Conn::Disconnected(format!("disconnected from {url}: {why}")),
     }
@@ -317,9 +318,13 @@ fn uptime_scale() -> Vec<Threshold> {
     ]
 }
 
-fn clock(t: Option<DateTime<Utc>>) -> String {
-    t.map(|t| t.with_timezone(&Local).format("%H:%M:%S").to_string())
-        .unwrap_or_else(|| "not yet".into())
+fn clock(t: Option<Timestamp>) -> String {
+    t.map(|t| {
+        t.to_zoned_datetime(TimeZone::system())
+            .strftime("%H:%M:%S")
+            .to_string()
+    })
+    .unwrap_or_else(|| "not yet".into())
 }
 
 fn label(tile: &Tile) -> &str {
@@ -433,7 +438,7 @@ pub struct App {
     conn: Conn,
     busy: bool,
     notice: Option<(BannerTone, String)>,
-    last_contact: Option<DateTime<Utc>>,
+    last_contact: Option<Timestamp>,
     checks: TableState,
     prompt: Option<PromptState>,
     /// The token prompt's round with the daemon: since when (ms) it has been checking the token,
@@ -468,7 +473,9 @@ impl App {
         let since = self.last_contact.filter(|_| lost)?;
         Some(format!(
             "since {}",
-            since.with_timezone(&Local).format("%H:%M")
+            since
+                .to_zoned_datetime(TimeZone::system())
+                .strftime("%H:%M")
         ))
     }
 
@@ -1375,7 +1382,7 @@ impl ShellApp for App {
         self.notice = s
             .notice
             .as_ref()
-            .filter(|(_, _, until)| *until > Utc::now())
+            .filter(|(_, _, until)| *until > Timestamp::now())
             .map(|(t, w, _)| (*t, w.clone()));
         let needs_token = s.conn == Conn::NeedsToken;
         drop(s);
@@ -1537,7 +1544,7 @@ mod tests {
             ping_total: 4,
             latency_ms: Some(120),
             uptime_pct: Some(75.0),
-            last_refresh: Some(Utc::now()),
+            last_refresh: Some(Timestamp::now()),
             checks: vec![CheckRow {
                 name: "ping".into(),
                 status,
@@ -1558,7 +1565,7 @@ mod tests {
             conn,
             busy: false,
             notice: None,
-            last_contact: Some(Utc::now()),
+            last_contact: Some(Timestamp::now()),
         }));
         let mut app = App {
             shared,
@@ -1594,7 +1601,7 @@ mod tests {
             instance_count: 2,
             alerts_enabled: false,
             interval_s: 30.0,
-            last_refresh: Some(Utc::now()),
+            last_refresh: Some(Timestamp::now()),
             tiles: vec![tile("prod", Status::Ok), tile("staging", Status::Fail)],
             ui_title: "Fleet".into(),
             ui_theme: "phosphor".into(),
