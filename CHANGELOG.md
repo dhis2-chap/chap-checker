@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-28
+
 ### Changed
 
 - **The TUI moves to sokkel-tui 0.46.0.** The side panel uses the full height
@@ -445,7 +447,8 @@ answers every route with the same status and JSON.
 
 For 0.1.x / 0.2.x release notes, see the [GitHub Releases page](https://github.com/dhis2-chap/chap-checker/releases).
 
-[Unreleased]: https://github.com/dhis2-chap/chap-checker/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/dhis2-chap/chap-checker/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/dhis2-chap/chap-checker/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/dhis2-chap/chap-checker/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/dhis2-chap/chap-checker/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/dhis2-chap/chap-checker/compare/v0.12.0...v1.0.0
