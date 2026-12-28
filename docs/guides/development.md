@@ -31,7 +31,7 @@ browser captures, maturin for the wheel) and `cargo build` for the binary.
 
 ```
 crates/chap-checker/
-├── Cargo.toml             # the crate; sokkel-tui pinned by commit
+├── Cargo.toml             # the crate; sokkel-tui pinned by tag
 ├── web_ui/                # the browser dashboard served by `serve` (React, no build step), built into the binary
 └── src/
     ├── main.rs            # the CLI (clap): init, verify, checks, plugins, alerts, serve, tui

@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **The TUI moves to sokkel-tui 0.46.0.** The side panel uses the full height
+  of the window, and you can resize it: drag its edge, or move to the edge
+  with Tab and use Left and Right. In a window below 120 columns (90 before),
+  the panel covers the page, takes focus, and closes when you click outside
+  it. The command palette shows each key as you type it (`r`, `g then o`).
+
 ### Security
 
 - Update `serde_json` to 1.0.157 and `url` to 2.5.9. The new versions correct

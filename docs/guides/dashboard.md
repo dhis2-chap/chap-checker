@@ -44,9 +44,11 @@ ops environment:
   latency (with a sparkline of the last refreshes) and clean refreshes, then
   every check with its message. Up and Down move through the checks; Enter or
   a click opens one in a side panel: its full message and status, the
-  instance's URL, version and when it was checked, and *Refresh now*. Below
-  90 columns the panel covers the page. Escape closes the panel, then goes
-  back.
+  instance's URL, version and when it was checked, and *Refresh now*. Drag
+  the panel's edge to resize it, or move to the edge with Tab and use Left
+  and Right; Enter on the edge puts it back. Below 120 columns the panel
+  covers the page, and a click outside the panel closes it. Escape closes the
+  panel, then goes back.
 - **Status line** (bottom): *Live*, *Refreshing*, *Disconnected* or
   *Signed out*, where the data comes from (`local` or the daemon's URL), when
   it was last checked, and the interval.
@@ -68,7 +70,7 @@ A failing check opened in the side panel:
 | `,`        | Settings: the theme, light or dark, density, the frame.          |
 | `?`        | Every key.                                                       |
 | `/`        | Search.                                                          |
-| `Tab`      | Move through the rail, the page's table and the side panel's buttons (Enter presses one). |
+| `Tab`      | Move through the rail, the page's table, the side panel's edge and its buttons (Enter presses one). |
 | `Escape`   | Close what's open, then go back a page; leave full screen.       |
 | `Left`     | Back a page (while no control on the page has focus).           |
 | `Right`    | Forward again, after going back.                                 |
