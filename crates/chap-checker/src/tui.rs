@@ -21,7 +21,7 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::widgets::Widget;
 use sokkel_tui::app::{self, Chrome, Cx, Flow, Ran, SearchAnswer, ShellApp};
-use sokkel_tui::cells::Width;
+use sokkel_tui::cells::{LG_COLS, Width};
 use sokkel_tui::dashboard::grid;
 use sokkel_tui::{
     BannerTone, Binding, Button, ButtonVariant, Cell, Charset, Column, ColumnWidth, Command,
@@ -842,6 +842,12 @@ impl App {
         if let Some(r) = rects.get(stats.len()) {
             let (columns, rows) = (Self::check_columns(), Self::check_rows(&tile));
             self.checks_at = r.intersection(area);
+            // A closed panel's buttons are gone: focus goes back to the checks.
+            if self.checks.opened.is_none()
+                && PANE_VERBS.iter().any(|id| cx.focus.is(FocusId::new(id)))
+            {
+                cx.focus.set(FocusId::new(CHECKS));
+            }
             let focused = cx.focus.stop_passing(FocusId::new(CHECKS), self.checks_at) && cx.active;
             let table = Table::new(look, &columns, &rows).focused(focused);
             f.render_stateful_widget(&table, self.checks_at, &mut self.checks);
@@ -1039,11 +1045,11 @@ impl ShellApp for App {
                     RailGroup::new(Some("Instances"), instances),
                 ]),
             top: TopBar::new(look).trail(trail),
-            foot: foot.facts([
+            foot: Some(foot.facts([
                 Fact::labeled("from", self.source.clone()).code(),
                 Fact::new(format!("checked {}", clock(checked))),
                 Fact::new(format!("every {}s", self.interval)),
-            ]),
+            ])),
         }
     }
 
@@ -1074,7 +1080,20 @@ impl ShellApp for App {
         self.opened_check().map(|_| 44)
     }
 
+    /// The narrow window's panel was closed from outside it (a press beside it).
+    fn close_panel(&mut self) {
+        self.checks.opened = None;
+    }
+
     fn panel(&mut self, f: &mut Frame, area: Rect, cx: &mut Cx) {
+        // In a narrow window the panel covers the page, and the checks table is out of reach:
+        // focus goes to the panel's first button.
+        if self.opened_check().is_some()
+            && cx.window.width < LG_COLS
+            && cx.focus.is(FocusId::new(CHECKS))
+        {
+            cx.focus.set(FocusId::new(PANE_VERBS[0]));
+        }
         let ring = PANE_VERBS.map(|id| cx.focus.ring(FocusId::new(id)));
         let Some(pane) = self.check_pane(cx.look, ring) else {
             return;
@@ -1583,9 +1602,13 @@ mod tests {
     }
 
     fn text(app: App, keys: &[&str]) -> String {
+        text_at(app, (150, 40), keys)
+    }
+
+    fn text_at(app: App, size: (u16, u16), keys: &[&str]) -> String {
         let look = Look::new("tidevann", Scheme::Dark).unwrap();
         let keys: Vec<KeyPress> = keys.iter().filter_map(|k| KeyPress::named(k)).collect();
-        snapshot::text(&app::shot(app, look, (150, 40), |_| {}, &keys))
+        snapshot::text(&app::shot(app, look, size, |_| {}, &keys))
     }
 
     #[test]
@@ -1730,17 +1753,42 @@ mod tests {
 
     #[test]
     fn tab_reaches_the_panels_close_and_enter_presses_it() {
+        // The stops go: the panel's edge (the arrows resize it), Refresh now, Close.
         let screen = text(
             app(Some(state()), Conn::Live),
-            &["enter", "enter", "tab", "tab"],
+            &["enter", "enter", "tab", "tab", "tab"],
         );
         assert!(screen.contains("Close"), "{screen}");
         let screen = text(
             app(Some(state()), Conn::Live),
-            &["enter", "enter", "tab", "tab", "enter"],
+            &["enter", "enter", "tab", "tab", "tab", "enter"],
         );
         assert!(!screen.contains("Refresh now"), "{screen}");
         assert!(screen.contains("Instances \u{203a} staging"), "{screen}");
+    }
+
+    #[test]
+    fn a_narrow_panel_takes_focus_and_gives_it_back() {
+        let shot = |keys: &[&str]| text_at(app(Some(state()), Conn::Live), (100, 40), keys);
+        let screen = shot(&["enter", "enter"]);
+        assert!(screen.contains("Refresh now"), "{screen}");
+        // Refresh now has focus, so one Tab goes to Close.
+        let screen = shot(&["enter", "enter", "tab", "enter"]);
+        assert!(!screen.contains("Refresh now"), "{screen}");
+        assert!(screen.contains("Instances \u{203a} staging"), "{screen}");
+        // Focus is back on the checks: Enter opens the check again.
+        let screen = shot(&["enter", "enter", "tab", "enter", "enter"]);
+        assert!(screen.contains("Refresh now"), "{screen}");
+    }
+
+    #[test]
+    fn a_press_beside_the_narrow_panel_closes_it() {
+        let mut a = app(Some(state()), Conn::Live);
+        a.open("staging");
+        a.checks.opened = Some(0);
+        assert!(a.opened_check().is_some());
+        a.close_panel();
+        assert!(a.opened_check().is_none() && a.panel_width().is_none());
     }
 
     #[test]
