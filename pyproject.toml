@@ -47,6 +47,10 @@ dev = [
 # The project itself is a compiled binary; `uv sync` installs only the dev tools.
 package = false
 
+# mkdocs-material needs Python 3.11 or later. The wheel itself still installs on 3.10.
+[tool.uv.dependency-groups]
+dev = { requires-python = ">=3.11" }
+
 [tool.ruff]
 target-version = "py313"
 line-length = 120
