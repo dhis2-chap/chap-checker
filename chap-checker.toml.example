@@ -50,7 +50,7 @@ token_env = "EXAMPLE_DHIS2_TOKEN"
 [instances.nepal-ogs]
 kind = "ogs"
 name = "Nepal climate service"
-url = "https://ocs-demo-nepal.dhis2.org"
+url = "https://geoservice.dhis2.org/nepal"
 
 # More kinds; `chap-checker plugins list` shows each with its checks. Like
 # OGS, these have no auth and [retry] does not apply.
