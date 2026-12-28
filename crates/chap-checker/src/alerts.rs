@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
-use chrono::Utc;
+use jiff::Timestamp;
 use reqwest::redirect::Policy;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -297,7 +297,7 @@ pub async fn dispatch(
     };
     let previous = load_state(state_path);
     let (by_receiver, new_state) =
-        compute_receiver_transitions(&previous, reports, &specs, Utc::now());
+        compute_receiver_transitions(&previous, reports, &specs, Timestamp::now());
     let mut all_ok = true;
     for alerter in alerters {
         let pending = by_receiver
@@ -329,7 +329,6 @@ pub async fn dispatch(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::DateTime;
 
     fn transition(kind: TransitionKind, current: Status) -> Transition {
         Transition {
@@ -342,9 +341,7 @@ mod tests {
             current_status: current,
             message: "boom".into(),
             duration_ms: 1.5,
-            occurred_at: DateTime::parse_from_rfc3339("2026-11-17T10:00:00Z")
-                .unwrap()
-                .with_timezone(&Utc),
+            occurred_at: "2026-11-17T10:00:00Z".parse().unwrap(),
         }
     }
 

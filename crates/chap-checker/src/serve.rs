@@ -22,11 +22,12 @@ use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use chrono::{SecondsFormat, Timelike};
 use include_dir::{Dir, include_dir};
+use jiff::tz::Offset;
 use serde_json::json;
 
 use crate::daemon::{Daemon, ReloadError};
+use crate::state_store::utc;
 
 /// The browser dashboard (`crates/chap-checker/web_ui/`), built into the binary.
 static WEB_UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/web_ui");
@@ -116,8 +117,7 @@ async fn api_refresh(State(daemon): State<Arc<Daemon>>) -> Response {
         "instance_count": daemon.instance_count(),
         "last_refresh": daemon.last_refresh().map(|t| {
             // Python's `isoformat()`: `+00:00`, microseconds only when non-zero.
-            let format = if t.nanosecond() / 1000 == 0 { SecondsFormat::Secs } else { SecondsFormat::Micros };
-            t.to_rfc3339_opts(format, false)
+            format!("{:.*}", utc::decimals(&t), t.display_with_offset(Offset::UTC))
         }),
     }))
     .into_response()

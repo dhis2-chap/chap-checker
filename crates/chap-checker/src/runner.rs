@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use chrono::{DateTime, Utc};
 use futures::FutureExt;
 use indexmap::IndexMap;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Semaphore;
 
@@ -76,20 +76,16 @@ impl RunReport {
 pub struct VerifyReport {
     pub checker_version: String,
     #[serde(with = "crate::state_store::utc")]
-    pub started_at: DateTime<Utc>,
+    pub started_at: Timestamp,
     #[serde(with = "crate::state_store::utc")]
-    pub finished_at: DateTime<Utc>,
+    pub finished_at: Timestamp,
     pub runs: Vec<RunReport>,
     /// True when every target's checks all came back `OK`.
     pub ok: bool,
 }
 
 impl VerifyReport {
-    pub fn new(
-        started_at: DateTime<Utc>,
-        finished_at: DateTime<Utc>,
-        runs: Vec<RunReport>,
-    ) -> Self {
+    pub fn new(started_at: Timestamp, finished_at: Timestamp, runs: Vec<RunReport>) -> Self {
         Self {
             checker_version: crate::VERSION.to_owned(),
             started_at,

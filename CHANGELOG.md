@@ -16,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Security
 
+- Replace `chrono`, which is unmaintained (RUSTSEC-2026-0543), with `jiff`.
+  Timestamps in the JSON output, the API and the state file keep their form.
 - Update `serde_json` to 1.0.157 and `url` to 2.5.9. The new versions correct
   RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659 and
   RUSTSEC-2026-0592. All other dependencies also move to their latest
