@@ -114,7 +114,7 @@ chap-checker 0.11.x and earlier used `kind = "ocs"` and `ocs_health` /
 [instances.nepal-ogs]
 kind = "ogs"
 name = "Nepal climate service"
-url = "https://ocs-demo-nepal.dhis2.org"
+url = "https://geoservice.dhis2.org/nepal"
 alerts = ["slack"]
 ```
 
