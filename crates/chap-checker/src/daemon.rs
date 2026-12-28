@@ -515,7 +515,7 @@ fn tile(entry: &TargetEntry, tracker: Option<&Tracker>) -> Tile {
         .count();
     tile.total_count = report.results.len();
     tile.latency_ms = average_ms(&ran);
-    tile.uptime_pct = (t.ping_total > 0).then(|| 100.0 * t.ping_ok as f64 / t.ping_total as f64);
+    tile.uptime_pct = (t.ping_total > 0).then_some(100.0 * t.ping_ok as f64 / t.ping_total as f64);
     tile.last_refresh = t.last_refresh;
     tile.checks = report
         .results

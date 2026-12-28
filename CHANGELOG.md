@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Security
+
+- Update `serde_json` to 1.0.157 and `url` to 2.5.9. The new versions correct
+  RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659 and
+  RUSTSEC-2026-0592. All other dependencies also move to their latest
+  compatible versions.
+
 ## [1.2.0] — 2026-11-19
 
 ### Changed
